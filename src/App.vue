@@ -1,7 +1,8 @@
 <script setup>
-import LoginView from './views/LoginView.vue'
+import NavBar from './components/NavBar.vue'
 </script>
 
 <template>
-  <LoginView />
+  <NavBar />
+  <router-view />
 </template>
