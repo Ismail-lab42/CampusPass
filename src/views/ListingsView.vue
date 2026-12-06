@@ -1,12 +1,44 @@
 <script setup>
-import { listings } from '../data/listings.js'
+import { ref, computed } from 'vue'
+import { listings } from '../data/listings'
 import ListingCard from '../components/ListingCard.vue'
+
+const search = ref('')
+const maxRent = ref('')
+const roomType = ref('')
+
+const filtered = computed(() =>
+  listings.filter((l) => {
+    const matchesText = (l.title + ' ' + l.area).toLowerCase().includes(search.value.toLowerCase())
+    const matchesRent = !maxRent.value || l.rent <= Number(maxRent.value)
+    const matchesType = !roomType.value || l.roomType === roomType.value
+    return matchesText && matchesRent && matchesType
+  })
+)
 </script>
 
 <template>
   <div style="padding: 1rem">
     <h1>Find a Room</h1>
-    <!-- TODO (Ismail): make this a responsive grid with CSS grid -->
-    <ListingCard v-for="item in listings" :key="item.id" :listing="item" />
+
+    <div class="filters">
+      <input v-model="search" placeholder="Search keyword or area" />
+      <input v-model="maxRent" type="number" placeholder="Max rent (RM)" />
+      <select v-model="roomType">
+        <option value="">All types</option>
+        <option value="single">Single</option>
+        <option value="shared">Shared</option>
+        <option value="master">Master</option>
+      </select>
+      <!-- TODO (Ismail): add the date filter -->
+    </div>
+
+    <p v-if="filtered.length === 0">No rooms match your search</p>
+    <ListingCard v-for="item in filtered" :key="item.id" :listing="item" />
   </div>
 </template>
+
+<style scoped>
+.filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+input, select { padding: 0.5rem; }
+</style>
