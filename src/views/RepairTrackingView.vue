@@ -1,66 +1,51 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
+import { useRepairsStore, STEPS } from '../stores/repairs'
 
-const steps = ['Reported', 'Acknowledged', 'In Progress', 'Resolved', 'Closed']
-
-
-const ticket = ref({
-  id: 1,
-  title: 'Ceiling fan not working',
-  status: 'In Progress',
-  timestamps: {
-    Reported: '05 Dec 2026, 09:15',
-    Acknowledged: '05 Dec 2026, 11:00',
-    'In Progress': '06 Dec 2026, 08:30',
-    Resolved: '',
-    Closed: ''
-  },
-  tenantFeedback: null // 'fixed' | 'not_fixed' | null
+const props = defineProps({
+  id: { type: [String, Number], default: 1 },
 })
 
-const currentIndex = computed(() => steps.indexOf(ticket.value.status))
+const store = useRepairsStore()
+const ticket = computed(() => store.tickets.find((t) => t.id === Number(props.id)))
+const currentIndex = computed(() => STEPS.indexOf(ticket.value?.status))
 
-function confirmFixed() {
-  ticket.value.status = 'Closed'
-  ticket.value.tenantFeedback = 'fixed'
-  ticket.value.timestamps.Closed = new Date().toLocaleString()
-}
-
-function reportNotFixed() {
-  ticket.value.status = 'In Progress'
-  ticket.value.tenantFeedback = 'not_fixed'
+function timeOf(step) {
+  return ticket.value?.history.find((h) => h.status === step)?.time ?? ''
 }
 </script>
 
 <template>
-  <div class="tracking">
+  <div v-if="ticket" class="tracking">
     <h1>{{ ticket.title }}</h1>
     <ol>
       <li
-        v-for="(step, i) in steps"
+        v-for="(step, i) in STEPS"
         :key="step"
         :class="{ done: i < currentIndex, current: i === currentIndex }"
       >
-        <div>{{ step }}</div>
-        <small v-if="ticket.timestamps[step]">{{ ticket.timestamps[step] }}</small>
+        <span>{{ step }}</span>
+        <small v-if="timeOf(step)">{{ timeOf(step) }}</small>
       </li>
     </ol>
 
-    <div v-if="ticket.status === 'Resolved'" class="actions">
-      <button type="button" @click="confirmFixed">Confirm Fixed</button>
-      <button type="button" @click="reportNotFixed">Not Fixed</button>
+    <div v-if="ticket.status === 'Resolved'" class="confirm">
+      <p>Is the problem fixed?</p>
+      <button @click="store.setStatus(ticket.id, 'Closed')">Confirm Fixed</button>
+      <button @click="store.setStatus(ticket.id, 'In Progress')">Not Fixed</button>
     </div>
-    <p v-if="ticket.tenantFeedback === 'fixed'">Confirmed as fixed.</p>
-    <p v-if="ticket.tenantFeedback === 'not_fixed'">Marked as not fixed; landlord notified.</p>
   </div>
+  <p v-else style="padding: 1rem">Ticket not found</p>
 </template>
 
 <style scoped>
 .tracking { max-width: 360px; margin: 2rem auto; }
 ol { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
-li { padding: 0.6rem; border-left: 4px solid #ccc; color: #888; }
+li { padding: 0.6rem; border-left: 4px solid #ccc; color: #888; display: flex; flex-direction: column; }
+li small { font-weight: normal; font-size: 0.8rem; }
 li.done { border-color: #2e9e5b; color: #2e9e5b; }
 li.current { border-color: #e6a700; color: black; font-weight: bold; }
-small { display: block; font-size: 0.8rem; font-weight: normal; opacity: 0.85; }
-.actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.confirm { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+.confirm p { width: 100%; margin: 0; }
+button { padding: 0.6rem 1rem; font-size: 1rem; }
 </style>
