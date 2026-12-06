@@ -6,15 +6,24 @@ import ListingCard from '../components/ListingCard.vue'
 const search = ref('')
 const maxRent = ref('')
 const roomType = ref('')
+const moveInDate = ref('')
 
 const filtered = computed(() =>
   listings.filter((l) => {
     const matchesText = (l.title + ' ' + l.area).toLowerCase().includes(search.value.toLowerCase())
     const matchesRent = !maxRent.value || l.rent <= Number(maxRent.value)
     const matchesType = !roomType.value || l.roomType === roomType.value
-    return matchesText && matchesRent && matchesType
+    const matchesDate = !moveInDate.value || !l.availableFrom || l.availableFrom <= moveInDate.value
+    return matchesText && matchesRent && matchesType && matchesDate
   })
 )
+
+function clearFilters() {
+  search.value = ''
+  maxRent.value = ''
+  roomType.value = ''
+  moveInDate.value = ''
+}
 </script>
 
 <template>
@@ -30,7 +39,11 @@ const filtered = computed(() =>
         <option value="shared">Shared</option>
         <option value="master">Master</option>
       </select>
-      <!-- TODO (Ismail): add the date filter -->
+      <label>
+        Move-in by
+        <input v-model="moveInDate" type="date" />
+      </label>
+      <button @click="clearFilters">Clear</button>
     </div>
 
     <p v-if="filtered.length === 0">No rooms match your search</p>
@@ -39,6 +52,6 @@ const filtered = computed(() =>
 </template>
 
 <style scoped>
-.filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
-input, select { padding: 0.5rem; }
+.filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+input, select, button { padding: 0.5rem; }
 </style>
