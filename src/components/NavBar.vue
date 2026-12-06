@@ -33,11 +33,14 @@ function logout() {
       {{ link.label }}
     </router-link>
     <router-link to="/profile">Profile</router-link>
+    <span class="bell" title="Notifications">🔔</span>
     <button @click="logout">Logout</button>
   </nav>
 </template>
 
 <style scoped>
 .nav { display: flex; gap: 1rem; padding: 0.75rem 1rem; border-bottom: 1px solid #ddd; align-items: center; }
-.nav button { margin-left: auto; }
+.nav a { color: #555; text-decoration: none; padding-bottom: 2px; }
+.nav a.router-link-active { color: #1a56db; font-weight: bold; border-bottom: 2px solid #1a56db; }
+.bell { margin-left: auto; cursor: pointer; }
 </style>

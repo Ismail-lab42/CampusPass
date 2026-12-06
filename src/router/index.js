@@ -15,6 +15,7 @@ const router = createRouter({
 router.beforeEach((to) => {
   const auth = useAuthStore()
   if (to.meta.requiresAuth && !auth.user) return '/login'
+  if (to.meta.roles && !to.meta.roles.includes(auth.user?.role)) return '/profile'
 })
 
 export default router
