@@ -1,9 +1,13 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { listings } from '../data/listings'
+import { useReviewsStore } from '../stores/reviews'
+import TrustBadge from '../components/TrustBadge.vue'
 
 const route = useRoute()
+const router = useRouter()
+const reviews = useReviewsStore()
 
 const listing = computed(
   () => listings.find((l) => String(l.id) === String(route?.params?.id)) ?? listings[0]
@@ -11,32 +15,35 @@ const listing = computed(
 
 const photos = computed(() => listing.value.photos ?? [])
 const activePhoto = ref(0)
-const viewingRequested = ref(false)
 
 const passport = computed(() => [
   { label: 'Room type', value: listing.value.roomType ?? 'N/A' },
   { label: 'Area', value: listing.value.area },
   { label: 'Monthly rent', value: 'RM' + listing.value.rent },
   { label: 'Available from', value: listing.value.availableFrom ?? 'Ask landlord' },
-  { label: 'Trust score', value: listing.value.trustScore },
 ])
+
+const stars = ref(5)
+const comment = ref('')
+const listingReviews = computed(() => reviews.ratingsFor(listing.value.id))
+
+function submitReview() {
+  if (!comment.value.trim()) return
+  reviews.addRating(listing.value.id, stars.value, comment.value.trim())
+  comment.value = ''
+  stars.value = 5
+}
 </script>
 
 <template>
   <div style="padding: 1rem">
-    <h1>{{ listing.title }}</h1>
-    <p>{{ listing.area }} · RM{{ listing.rent }} / month</p>
+    <h1>{{ listing.title }} <TrustBadge :score="Number(listing.trustScore) || 0" /></h1>
+    <p>{{ listing.area }} · RM{{ listing.rent }} / month · Status: {{ reviews.statusOf(listing.id) }}</p>
 
     <section v-if="photos.length" class="gallery">
       <img :src="photos[activePhoto]" alt="Room photo" class="main" />
       <div class="thumbs">
-        <img
-          v-for="(p, i) in photos"
-          :key="i"
-          :src="p"
-          :class="{ active: i === activePhoto }"
-          @click="activePhoto = i"
-        />
+        <img v-for="(p, i) in photos" :key="i" :src="p" :class="{ active: i === activePhoto }" @click="activePhoto = i" />
       </div>
     </section>
     <p v-else class="muted">No photos yet</p>
@@ -49,9 +56,23 @@ const passport = computed(() => [
       </div>
     </section>
 
-    <button :disabled="viewingRequested" @click="viewingRequested = true">
-      {{ viewingRequested ? 'Viewing requested' : 'Book Viewing' }}
-    </button>
+    <button @click="router.push('/bookings/new')">Request a booking</button>
+
+    <section class="reviews">
+      <h2>Reviews</h2>
+      <p v-if="listingReviews.length === 0" class="muted">No reviews yet</p>
+      <div v-for="r in listingReviews" :key="r.id" class="review">
+        <strong>{{ '★'.repeat(r.stars) }}</strong> {{ r.comment }}
+      </div>
+
+      <form class="review-form" @submit.prevent="submitReview">
+        <select v-model="stars">
+          <option v-for="n in 5" :key="n" :value="n">{{ n }} star{{ n > 1 ? 's' : '' }}</option>
+        </select>
+        <input v-model="comment" placeholder="Write a review" />
+        <button type="submit">Post</button>
+      </form>
+    </section>
   </div>
 </template>
 
@@ -63,5 +84,9 @@ const passport = computed(() => [
 .passport { max-width: 360px; margin: 1.5rem 0; }
 .row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #eee; }
 .muted { color: #888; }
-button { padding: 0.65rem 1.2rem; font-size: 1rem; }
+.reviews { max-width: 480px; margin-top: 2rem; }
+.review { padding: 0.5rem 0; border-bottom: 1px solid #eee; }
+.review-form { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.review-form input { flex: 1; }
+input, select, button { padding: 0.5rem; font-size: 1rem; }
 </style>
