@@ -1,79 +1,54 @@
 <script setup>
-import { ref, onBeforeUnmount } from 'vue'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useRepairsStore } from '../stores/repairs'
 
-const form = ref({
-  category: 'electrical',
-  title: '',
-  description: '',
-  urgency: 'low',
-  photo: null,
-})
+const store = useRepairsStore()
+const router = useRouter()
 
-const errorMsg = ref('')
-const previewUrl = ref('')
+const form = ref({ title: '', room: '', urgency: 'medium' })
+const error = ref('')
 
-function handlePhoto(event) {
-  const file = event.target.files[0] || null
-  form.value.photo = file
-
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value)
-  }
-  previewUrl.value = file ? URL.createObjectURL(file) : ''
-}
-
-function handleSubmit() {
-  if (!form.value.title.trim() || !form.value.description.trim()) {
-    errorMsg.value = 'Title and description cannot be empty.'
+function submit() {
+  error.value = ''
+  if (!form.value.title.trim() || !form.value.room.trim()) {
+    error.value = 'Describe the problem and the room'
     return
   }
-
-  errorMsg.value = ''
-  console.log('Repair ticket:', form.value)
+  const id = store.addTicket(form.value)
+  form.value = { title: '', room: '', urgency: 'medium' }
+  router.push('/repairs/' + id)
 }
-
-onBeforeUnmount(() => {
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value)
-  }
-})
 </script>
 
 <template>
-  <div class="repair">
-    <h1>Report an Issue</h1>
-    <form @submit.prevent="handleSubmit">
-      <select v-model="form.category">
-        <option value="electrical">Electrical</option>
-        <option value="plumbing">Plumbing</option>
-        <option value="furniture">Furniture</option>
-        <option value="internet">Internet</option>
-        <option value="other">Other</option>
-      </select>
+  <div style="padding: 1rem">
+    <h1>My Repairs</h1>
 
-      <input v-model="form.title" placeholder="Title" />
-      <textarea v-model="form.description" placeholder="Describe the problem"></textarea>
-
+    <form class="form" @submit.prevent="submit">
+      <h2>Report a repair</h2>
+      <input v-model="form.title" placeholder="What is broken?" />
+      <input v-model="form.room" placeholder="Room" />
       <select v-model="form.urgency">
         <option value="low">Low</option>
         <option value="medium">Medium</option>
         <option value="high">High</option>
       </select>
-
-      <input type="file" accept="image/*" @change="handlePhoto" />
-      <img v-if="previewUrl" :src="previewUrl" alt="Photo preview" class="preview" />
-
-      <p v-if="errorMsg" class="error">{{ errorMsg }}</p>
-
-      <button type="submit">Submit</button>
+      <p v-if="error" class="error">{{ error }}</p>
+      <button type="submit">Submit report</button>
     </form>
+
+    <h2>Existing tickets</h2>
+    <div v-for="t in store.tickets" :key="t.id" class="row">
+      <router-link :to="'/repairs/' + t.id">{{ t.title }} ({{ t.room }})</router-link>
+      <span>{{ t.status }}</span>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.repair { max-width: 360px; margin: 2rem auto; }
-form { display: flex; flex-direction: column; gap: 0.75rem; }
-input, select, textarea, button { padding: 0.65rem; font-size: 1rem; }
-.preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 6px; }
-.error { color: red; margin: 0; font-size: 0.9rem; }
+.form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 360px; margin-bottom: 2rem; }
+input, select, button { padding: 0.65rem; font-size: 1rem; }
+.error { color: #c0392b; margin: 0; }
+.row { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid #eee; }
 </style>
