@@ -1,10 +1,16 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 import { useRepairsStore } from '../stores/repairs'
 
+const auth = useAuthStore()
 const store = useRepairsStore()
 const router = useRouter()
+
+const me = computed(() => auth.user?.name || auth.user?.email)
+// sample tickets have no reportedBy, so everyone still sees them
+const myTickets = computed(() => store.tickets.filter((t) => !t.reportedBy || t.reportedBy === me.value))
 
 const form = ref({ title: '', room: '', urgency: 'medium' })
 const error = ref('')
@@ -15,7 +21,7 @@ function submit() {
     error.value = 'Describe the problem and the room'
     return
   }
-  const id = store.addTicket(form.value)
+  const id = store.addTicket({ ...form.value, reportedBy: me.value })
   form.value = { title: '', room: '', urgency: 'medium' }
   router.push('/repairs/' + id)
 }
@@ -38,8 +44,8 @@ function submit() {
       <button type="submit">Submit report</button>
     </form>
 
-    <h2>Existing tickets</h2>
-    <div v-for="t in store.tickets" :key="t.id" class="row">
+    <h2>My tickets ({{ myTickets.length }})</h2>
+    <div v-for="t in myTickets" :key="t.id" class="row">
       <router-link :to="'/repairs/' + t.id">{{ t.title }} ({{ t.room }})</router-link>
       <span>{{ t.status }}</span>
     </div>

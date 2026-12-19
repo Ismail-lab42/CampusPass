@@ -1,5 +1,8 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
 
 const slots = ref([
   { id: 1, room: 'Single room near UTM Gate 1', time: 'Sat 19 Dec, 10:00 AM', booked: false },
@@ -9,6 +12,13 @@ const slots = ref([
 ])
 
 const myViewings = ref([])
+const showAll = ref(false)
+
+const roomFilter = computed(() => route?.query?.room || '')
+const matching = computed(() => slots.value.filter((s) => s.room === roomFilter.value))
+const visible = computed(() =>
+  roomFilter.value && matching.value.length > 0 && !showAll.value ? matching.value : slots.value
+)
 
 function book(slot) {
   slot.booked = true
@@ -24,7 +34,14 @@ function cancel(slot) {
 <template>
   <div style="padding: 1rem">
     <h1>Viewing Slots</h1>
-    <div v-for="s in slots" :key="s.id" class="row">
+    <p v-if="roomFilter && matching.length === 0" class="muted">
+      No slots listed for "{{ roomFilter }}" yet. Showing all slots.
+    </p>
+    <button v-if="roomFilter && matching.length > 0" @click="showAll = !showAll">
+      {{ showAll ? 'Show only ' + roomFilter : 'Show all rooms' }}
+    </button>
+
+    <div v-for="s in visible" :key="s.id" class="row">
       <span>{{ s.room }}, {{ s.time }}</span>
       <button v-if="!s.booked" @click="book(s)">Book</button>
       <button v-else-if="myViewings.includes(s)" @click="cancel(s)">Cancel</button>
@@ -39,6 +56,6 @@ function cancel(slot) {
 
 <style scoped>
 .row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #eee; }
-.taken { color: #888; }
+.taken, .muted { color: #888; }
 button { padding: 0.4rem 0.9rem; }
 </style>

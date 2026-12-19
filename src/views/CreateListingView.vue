@@ -1,8 +1,14 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useAuthStore } from '../stores/auth'
 import { useListingsStore } from '../stores/listings'
 
+const auth = useAuthStore()
 const store = useListingsStore()
+
+const owner = computed(() => auth.user?.name || auth.user?.email)
+const mine = computed(() => store.items.filter((l) => l.landlord === owner.value))
+
 const form = ref({ title: '', area: '', rent: '', roomType: 'single', availableFrom: '' })
 const error = ref('')
 const success = ref(false)
@@ -18,7 +24,7 @@ function submit() {
     error.value = 'Enter a rent above 0'
     return
   }
-  store.addListing(form.value)
+  store.addListing({ ...form.value, landlord: owner.value })
   success.value = true
   form.value = { title: '', area: '', rent: '', roomType: 'single', availableFrom: '' }
 }
@@ -40,12 +46,13 @@ function submit() {
       </select>
       <input v-model="form.availableFrom" type="date" />
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="success" class="success">Listing created</p>
+      <p v-if="success" class="success">Listing created. Students can now find it.</p>
       <button type="submit">Create listing</button>
     </form>
 
-    <h2>All listings ({{ store.items.length }})</h2>
-    <div v-for="l in store.items" :key="l.id" class="row">
+    <h2>My listings ({{ mine.length }})</h2>
+    <p v-if="mine.length === 0" class="muted">You haven't created any listings yet</p>
+    <div v-for="l in mine" :key="l.id" class="row">
       <span>{{ l.title }} ({{ l.area }})</span>
       <span>RM{{ l.rent }}</span>
     </div>
@@ -57,5 +64,6 @@ function submit() {
 input, select, button { padding: 0.65rem; font-size: 1rem; }
 .error { color: #c0392b; margin: 0; }
 .success { color: #2e9e5b; margin: 0; }
+.muted { color: #888; }
 .row { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid #eee; }
 </style>

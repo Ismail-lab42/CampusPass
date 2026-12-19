@@ -39,13 +39,14 @@ export const useRepairsStore = defineStore('repairs', () => {
     t.history.push({ status, time: new Date().toLocaleString() })
   }
 
-  function addTicket({ title, room, urgency }) {
+  function addTicket({ title, room, urgency, reportedBy }) {
     const id = Date.now()
     tickets.value.unshift({
       id,
       title,
       room,
       urgency,
+      reportedBy,
       status: 'Reported',
       history: [{ status: 'Reported', time: new Date().toLocaleString() }],
     })
