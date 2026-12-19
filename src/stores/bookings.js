@@ -9,8 +9,20 @@ export const useBookingsStore = defineStore('bookings', () => {
   ])
 
   function addBooking({ room, date, months, message }) {
-    bookings.value.unshift({ id: Date.now(), room, date, months, message, status: 'pending' })
+    bookings.value.unshift({
+      id: Date.now(),
+      room,
+      date,
+      months,
+      message,
+      status: 'pending',
+    })
   }
 
-  return { bookings, addBooking }
+  function cancelBooking(id) {
+    const b = bookings.value.find((x) => x.id === id)
+    if (b && b.status === 'pending') b.status = 'cancelled'
+  }
+
+  return { bookings, addBooking, cancelBooking }
 })
