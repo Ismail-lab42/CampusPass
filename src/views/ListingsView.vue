@@ -1,7 +1,11 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { listings } from '../data/listings'
+import { useListingsStore } from '../stores/listings'
+import { useReviewsStore } from '../stores/reviews'
 import ListingCard from '../components/ListingCard.vue'
+
+const listingsStore = useListingsStore()
+const reviews = useReviewsStore()
 
 const search = ref('')
 const maxRent = ref('')
@@ -9,7 +13,8 @@ const roomType = ref('')
 const moveInDate = ref('')
 
 const filtered = computed(() =>
-  listings.filter((l) => {
+  listingsStore.items.filter((l) => {
+    if (reviews.statusOf(l.id) === 'rejected') return false
     const matchesText = (l.title + ' ' + l.area).toLowerCase().includes(search.value.toLowerCase())
     const matchesRent = !maxRent.value || l.rent <= Number(maxRent.value)
     const matchesType = !roomType.value || l.roomType === roomType.value
