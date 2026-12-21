@@ -14,10 +14,13 @@ const linksByRole = {
     { to: '/listings', label: 'Find a Room' },
     { to: '/bookings', label: 'My Bookings' },
     { to: '/viewings', label: 'Viewings' },
+    { to: '/handover', label: 'Handover' },
     { to: '/repairs', label: 'My Repairs' },
   ],
   landlord: [
     { to: '/my-rooms', label: 'My Rooms' },
+    { to: '/booking-requests', label: 'Requests' },
+    { to: '/manage-viewings', label: 'Viewings' },
     { to: '/repair-list', label: 'Repairs' },
     { to: '/verification', label: 'Verification' },
   ],
@@ -41,35 +44,78 @@ function logout() {
 </script>
 
 <template>
-  <nav v-if="auth.user" class="nav">
-    <router-link v-for="link in links" :key="link.to" :to="link.to">
-      {{ link.label }}
-    </router-link>
-    <router-link to="/profile">Profile</router-link>
+  <header v-if="auth.user" class="nav">
+    <router-link to="/home" class="brand">CampusPass</router-link>
 
-    <div class="bell-wrap">
-      <button class="bell" @click="toggleBell">
-        🔔 <span v-if="notifications.unread" class="badge">{{ notifications.unread }}</span>
-      </button>
-      <div v-if="open" class="dropdown">
-        <p v-if="notifications.items.length === 0">No notifications</p>
-        <div v-for="n in notifications.items" :key="n.id" class="item" :class="{ unread: !n.read }">
-          {{ n.message }}
+    <nav class="links">
+      <router-link v-for="link in links" :key="link.to" :to="link.to">
+        {{ link.label }}
+      </router-link>
+      <router-link to="/profile">Profile</router-link>
+    </nav>
+
+    <div class="actions">
+      <div class="bell-wrap">
+        <button class="bell" title="Notifications" @click="toggleBell">
+          🔔
+          <span v-if="notifications.unread" class="badge">{{ notifications.unread }}</span>
+        </button>
+        <div v-if="open" class="dropdown">
+          <p v-if="notifications.items.length === 0" class="empty-note">No notifications</p>
+          <div v-for="n in notifications.items" :key="n.id" class="item" :class="{ unread: !n.read }">
+            {{ n.message }}
+          </div>
         </div>
       </div>
+      <span class="role chip chip-info">{{ auth.user.role }}</span>
+      <button class="btn btn-sm logout" @click="logout">Logout</button>
     </div>
-
-    <button @click="logout">Logout</button>
-  </nav>
+  </header>
 </template>
 
 <style scoped>
-.nav { display: flex; gap: 1rem; padding: 0.75rem 1rem; border-bottom: 1px solid #ddd; align-items: center; }
-.nav a { color: #555; text-decoration: none; padding-bottom: 2px; }
-.nav a.router-link-active { color: #1a56db; font-weight: bold; border-bottom: 2px solid #1a56db; }
-.bell-wrap { position: relative; margin-left: auto; }
-.badge { background: #c0392b; color: white; border-radius: 999px; padding: 0 0.4rem; font-size: 0.75rem; }
-.dropdown { position: absolute; right: 0; top: 2.5rem; width: 280px; background: white; border: 1px solid #ddd; border-radius: 6px; z-index: 10; }
-.item { padding: 0.6rem 0.75rem; border-bottom: 1px solid #eee; font-size: 0.9rem; }
-.item.unread { background: #eef4ff; font-weight: bold; }
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.6rem 1.25rem;
+  background: var(--brand-dark);
+  color: #fff;
+  flex-wrap: wrap;
+}
+.brand { color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+.links { display: flex; gap: 0.25rem; flex-wrap: wrap; flex: 1; }
+.links a {
+  color: #dbe7ff;
+  text-decoration: none;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.92rem;
+}
+.links a:hover { background: rgba(255, 255, 255, 0.12); }
+.links a.router-link-active { background: rgba(255, 255, 255, 0.2); color: #fff; font-weight: 600; }
+.actions { display: flex; align-items: center; gap: 0.75rem; }
+.bell-wrap { position: relative; }
+.bell { background: none; border: none; cursor: pointer; font-size: 1.1rem; color: #fff; padding: 0.2rem 0.4rem; }
+.badge { background: var(--bad); color: #fff; border-radius: 999px; padding: 0 0.4rem; font-size: 0.72rem; }
+.dropdown {
+  position: absolute;
+  right: 0;
+  top: 2.4rem;
+  width: 290px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  z-index: 20;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.item { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.item.unread { background: var(--brand-soft); font-weight: 600; }
+.empty-note { padding: 0.75rem; margin: 0; color: var(--muted); }
+.role { text-transform: capitalize; }
+.logout { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+.logout:hover { background: rgba(255, 255, 255, 0.15); }
 </style>
