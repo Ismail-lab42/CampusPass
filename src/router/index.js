@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import LoginView from '../views/LoginView.vue'
+import HomeView from '../views/HomeView.vue'
+import NotFoundView from '../views/NotFoundView.vue'
 import ProfileView from '../views/ProfileView.vue'
 import ListingsView from '../views/ListingsView.vue'
 import ListingDetailView from '../views/ListingDetailView.vue'
@@ -16,34 +18,39 @@ import VerificationView from '../views/VerificationView.vue'
 
 const student = ['student']
 const landlord = ['landlord']
+const guarded = (roles) => ({ requiresAuth: true, roles })
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/login' },
     { path: '/login', component: LoginView },
-    { path: '/profile', component: ProfileView, meta: { requiresAuth: true } },
+    { path: '/home', component: HomeView, meta: guarded() },
+    { path: '/profile', component: ProfileView, meta: guarded() },
 
-    { path: '/listings', component: ListingsView, meta: { requiresAuth: true, roles: student } },
-    { path: '/listings/:id', component: ListingDetailView, meta: { requiresAuth: true, roles: student } },
-    { path: '/bookings', component: MyBookingsView, meta: { requiresAuth: true, roles: student } },
-    { path: '/bookings/new', component: BookingRequestForm, meta: { requiresAuth: true, roles: student } },
-    { path: '/viewings', component: ViewingSlotsView, meta: { requiresAuth: true, roles: student } },
-    { path: '/repairs', component: ReportRepairView, meta: { requiresAuth: true, roles: student } },
-    { path: '/repairs/:id', component: RepairTrackingView, props: true, meta: { requiresAuth: true, roles: student } },
+    { path: '/listings', component: ListingsView, meta: guarded(student) },
+    { path: '/listings/:id', component: ListingDetailView, meta: guarded(student) },
+    { path: '/bookings', component: MyBookingsView, meta: guarded(student) },
+    { path: '/bookings/new', component: BookingRequestForm, meta: guarded(student) },
+    { path: '/viewings', component: ViewingSlotsView, meta: guarded(student) },
+    { path: '/repairs', component: ReportRepairView, meta: guarded(student) },
+    { path: '/repairs/:id', component: RepairTrackingView, props: true, meta: guarded(['student', 'landlord']) },
 
-    { path: '/my-rooms', component: CreateListingView, meta: { requiresAuth: true, roles: landlord } },
-    { path: '/repair-list', component: RepairListView, meta: { requiresAuth: true, roles: landlord } },
+    { path: '/my-rooms', component: CreateListingView, meta: guarded(landlord) },
+    { path: '/repair-list', component: RepairListView, meta: guarded(landlord) },
 
-    { path: '/queue', component: ReviewQueueView, meta: { requiresAuth: true, roles: ['moderator'] } },
-    { path: '/verification', component: VerificationView, meta: { requiresAuth: true, roles: ['landlord', 'moderator'] } },
+    { path: '/queue', component: ReviewQueueView, meta: guarded(['moderator']) },
+    { path: '/verification', component: VerificationView, meta: guarded(['landlord', 'moderator']) },
+
+    { path: '/:pathMatch(.*)*', component: NotFoundView },
   ],
 })
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
+  if (to.path === '/login' && auth.user) return '/home'
   if (to.meta.requiresAuth && !auth.user) return '/login'
-  if (to.meta.roles && !to.meta.roles.includes(auth.user?.role)) return '/profile'
+  if (to.meta.roles && !to.meta.roles.includes(auth.user?.role)) return '/home'
 })
 
 export default router
