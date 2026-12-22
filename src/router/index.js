@@ -8,7 +8,10 @@ import ListingsView from '../views/ListingsView.vue'
 import ListingDetailView from '../views/ListingDetailView.vue'
 import MyBookingsView from '../views/MyBookingsView.vue'
 import BookingRequestForm from '../components/BookingRequestForm.vue'
+import BookingRequestsView from '../views/BookingRequestsView.vue'
 import ViewingSlotsView from '../views/ViewingSlotsView.vue'
+import ManageViewingsView from '../views/ManageViewingsView.vue'
+import HandoverView from '../views/HandoverView.vue'
 import ReportRepairView from '../views/ReportRepairView.vue'
 import RepairTrackingView from '../views/RepairTrackingView.vue'
 import RepairListView from '../views/RepairListView.vue'
@@ -33,10 +36,13 @@ const router = createRouter({
     { path: '/bookings', component: MyBookingsView, meta: guarded(student) },
     { path: '/bookings/new', component: BookingRequestForm, meta: guarded(student) },
     { path: '/viewings', component: ViewingSlotsView, meta: guarded(student) },
+    { path: '/handover', component: HandoverView, meta: guarded(student) },
     { path: '/repairs', component: ReportRepairView, meta: guarded(student) },
     { path: '/repairs/:id', component: RepairTrackingView, props: true, meta: guarded(['student', 'landlord']) },
 
     { path: '/my-rooms', component: CreateListingView, meta: guarded(landlord) },
+    { path: '/booking-requests', component: BookingRequestsView, meta: guarded(landlord) },
+    { path: '/manage-viewings', component: ManageViewingsView, meta: guarded(landlord) },
     { path: '/repair-list', component: RepairListView, meta: guarded(landlord) },
 
     { path: '/queue', component: ReviewQueueView, meta: guarded(['moderator']) },
