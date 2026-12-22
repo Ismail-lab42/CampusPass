@@ -1,61 +1,59 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+import { useViewingsStore } from '../stores/viewings'
 
 const route = useRoute()
+const auth = useAuthStore()
+const store = useViewingsStore()
 
-const slots = ref([
-  { id: 1, room: 'Single room near UTM Gate 1', time: 'Sat 19 Dec, 10:00 AM', booked: false },
-  { id: 2, room: 'Single room near UTM Gate 1', time: 'Sat 19 Dec, 2:00 PM', booked: true },
-  { id: 3, room: 'Shared room, furnished', time: 'Sun 20 Dec, 11:00 AM', booked: false },
-  { id: 4, room: 'Master room with aircond', time: 'Sun 20 Dec, 4:00 PM', booked: false },
-])
-
-const myViewings = ref([])
+const me = computed(() => auth.user?.name || auth.user?.email)
 const showAll = ref(false)
 
 const roomFilter = computed(() => route?.query?.room || '')
-const matching = computed(() => slots.value.filter((s) => s.room === roomFilter.value))
+const matching = computed(() => store.sorted.filter((s) => s.room === roomFilter.value))
 const visible = computed(() =>
-  roomFilter.value && matching.value.length > 0 && !showAll.value ? matching.value : slots.value
+  roomFilter.value && matching.value.length > 0 && !showAll.value ? matching.value : store.sorted
 )
-
-function book(slot) {
-  slot.booked = true
-  myViewings.value.push(slot)
-}
-
-function cancel(slot) {
-  slot.booked = false
-  myViewings.value = myViewings.value.filter((s) => s.id !== slot.id)
-}
+const myViewings = computed(() => store.sorted.filter((s) => s.bookedBy === me.value))
 </script>
 
 <template>
-  <div style="padding: 1rem">
+  <div class="page">
     <h1>Viewing Slots</h1>
+    <p class="page-sub">Pick a time to see a room in person.</p>
+
     <p v-if="roomFilter && matching.length === 0" class="muted">
       No slots listed for "{{ roomFilter }}" yet. Showing all slots.
     </p>
-    <button v-if="roomFilter && matching.length > 0" @click="showAll = !showAll">
-      {{ showAll ? 'Show only ' + roomFilter : 'Show all rooms' }}
-    </button>
+    <div v-if="roomFilter && matching.length > 0" class="toolbar">
+      <span class="muted">Showing {{ showAll ? 'all rooms' : roomFilter }}</span>
+      <button class="btn btn-sm" @click="showAll = !showAll">
+        {{ showAll ? 'Show only ' + roomFilter : 'Show all rooms' }}
+      </button>
+    </div>
 
-    <div v-for="s in visible" :key="s.id" class="row">
-      <span>{{ s.room }}, {{ s.time }}</span>
-      <button v-if="!s.booked" @click="book(s)">Book</button>
-      <button v-else-if="myViewings.includes(s)" @click="cancel(s)">Cancel</button>
-      <span v-else class="taken">Taken</span>
+    <div class="card">
+      <div v-if="visible.length === 0" class="empty">No viewing slots yet</div>
+      <div v-for="s in visible" :key="s.id" class="list-row">
+        <div>
+          <strong>{{ s.room }}</strong>
+          <p class="muted">{{ s.date }} at {{ s.time }}</p>
+        </div>
+        <button v-if="!s.bookedBy" class="btn btn-primary btn-sm" @click="store.book(s.id, me)">Book</button>
+        <button v-else-if="s.bookedBy === me" class="btn btn-sm btn-danger" @click="store.cancel(s.id, me)">
+          Cancel
+        </button>
+        <span v-else class="chip chip-grey">Taken</span>
+      </div>
     </div>
 
     <h2>My viewings</h2>
-    <p v-if="myViewings.length === 0">None booked</p>
-    <div v-for="s in myViewings" :key="s.id" class="row">{{ s.room }}, {{ s.time }}</div>
+    <div v-if="myViewings.length === 0" class="empty">You have not booked a viewing</div>
+    <div v-for="s in myViewings" :key="s.id" class="card">
+      <p class="card-title">{{ s.room }}</p>
+      <p class="muted">{{ s.date }} at {{ s.time }}</p>
+    </div>
   </div>
 </template>
-
-<style scoped>
-.row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #eee; }
-.taken, .muted { color: #888; }
-button { padding: 0.4rem 0.9rem; }
-</style>

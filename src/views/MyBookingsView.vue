@@ -2,65 +2,42 @@
 import { useBookingsStore } from '../stores/bookings'
 
 const store = useBookingsStore()
+
+const hints = {
+  pending: 'Waiting for the landlord to reply',
+  accepted: 'Accepted. The landlord will contact you.',
+  declined: 'Declined. Try another room.',
+  cancelled: 'You cancelled this request',
+}
 </script>
 
 <template>
-  <div style="padding: 1rem">
+  <div class="page">
     <h1>My Bookings</h1>
+    <p class="page-sub">Your booking requests and the landlord's replies.</p>
 
-    <p v-if="store.bookings.length === 0">No bookings yet</p>
+    <div v-if="store.bookings.length === 0" class="empty">No bookings yet</div>
 
-    <div v-for="b in store.bookings" :key="b.id" class="row">
-      <span>{{ b.room }} ({{ b.date }})</span>
-      <span class="right">
-        <span class="chip" :class="b.status">{{ b.status }}</span>
-        <button v-if="b.status === 'pending'" @click="store.cancelBooking(b.id)">
-          Cancel
-        </button>
-      </span>
+    <div v-for="b in store.bookings" :key="b.id" class="card">
+      <div class="row-between">
+        <div>
+          <p class="card-title">{{ b.room }}</p>
+          <p class="muted">
+            Move-in {{ b.date }}<span v-if="b.months"> · {{ b.months }} month{{ b.months > 1 ? 's' : '' }}</span>
+          </p>
+          <p class="muted hint">{{ hints[b.status] }}</p>
+        </div>
+        <div class="toolbar">
+          <span class="chip" :class="b.status">{{ b.status }}</span>
+          <button v-if="b.status === 'pending'" class="btn btn-sm btn-danger" @click="store.cancelBooking(b.id)">
+            Cancel
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #eee;
-}
-
-.right {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.chip {
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  color: white;
-}
-
-.pending {
-  background: #e6a700;
-}
-
-.accepted {
-  background: #2e9e5b;
-}
-
-.declined {
-  background: #c0392b;
-}
-
-.cancelled {
-  background: #888;
-}
-
-button {
-  padding: 0.3rem 0.7rem;
-}
+.hint { font-size: 0.9rem; margin: 0; }
 </style>
