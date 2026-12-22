@@ -1,40 +1,51 @@
 <script setup>
+import { computed } from 'vue'
 import { useReviewsStore } from '../stores/reviews'
 import TrustBadge from './TrustBadge.vue'
 
-defineProps({ listing: { type: Object, required: true } })
+const props = defineProps({ listing: { type: Object, required: true } })
 const reviews = useReviewsStore()
+
+const reviewCount = computed(() => reviews.ratingsFor(props.listing.id).length)
 </script>
 
 <template>
-  <router-link :to="'/listings/' + listing.id" class="card">
+  <router-link :to="'/listings/' + listing.id" class="card listing">
     <div>
-      <strong>{{ listing.title }}</strong>
-      <p>{{ listing.area }} · {{ listing.roomType }}</p>
+      <p class="card-title">{{ listing.title }}</p>
+      <p class="muted meta">{{ listing.area }} · {{ listing.roomType }}</p>
+      <p class="muted meta">
+        Available {{ listing.availableFrom || 'on request' }} ·
+        {{ reviewCount }} review{{ reviewCount === 1 ? '' : 's' }}
+      </p>
     </div>
+
     <div class="right">
-      <span>RM{{ listing.rent }} / month</span>
+      <strong>
+        RM{{ listing.rent }}
+        <small class="muted"> / month</small>
+      </strong>
       <TrustBadge :score="reviews.trustFor(listing)" />
     </div>
   </router-link>
 </template>
 
 <style scoped>
-.card {
+.listing {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.9rem 1rem;
-  margin-bottom: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  color: inherit;
+  gap: 1rem;
   text-decoration: none;
+  color: inherit;
 }
 
-.card p {
-  margin: 0.25rem 0 0;
-  color: #666;
+.listing:hover {
+  border-color: var(--brand);
+}
+
+.meta {
+  margin: 0;
   font-size: 0.9rem;
 }
 
